@@ -1,0 +1,115 @@
+# kaggle-oh-deer
+
+Our tool for the Kaggle hackathon [Snapshot WI: Oh Deer](https://www.kaggle.com/competitions/snapshot-wi-oh-deer)
+(UW–Madison ML+X with the Wisconsin DNR's Snapshot Wisconsin). For each deer in a trail-camera image it predicts:
+
+- **Antlers:** `ANTLERED` or `ANTLERLESS`
+- **Age:** `ADULT` or `YOUNG`
+
+It also predicts, for every image:
+
+- **Capture mode:** infrared or colour
+- **Light:** day, twilight or night
+- **Deer count**
+- **Season**
+
+It runs on CPU with ONNX Runtime. There's no torch, and a GPU is optional.
+
+## Quick start
+
+Needs [uv](https://docs.astral.sh/uv/). There is no install step: the first `uv run` builds the exact
+locked environment in `.venv`, without touching your system Python.
+
+```bash
+git clone https://github.com/claycrowell/kaggle-oh-deer && cd kaggle-oh-deer
+# Download kaggle-oh-deer-models.zip from the latest GitHub release and unzip it here. That gives:
+#   models/dinov2_l448/     classifier (model.json, ONNX graph, bias.json)
+#   models/mdv6_rtdetr_c/   deer detector (detector.json, ONNX graph)
+uv run predict.py path/to/images -o predictions.csv
+```
+
+That's all: the detector finds each deer and the classifier labels it.
+
+### With a CSV
+
+```bash
+uv run predict.py path/to/images --csv rows.csv -o predictions.csv
+```
+
+`rows.csv` has one row per deer: `filename`, plus the competition's normalised box columns
+`bbox_origin_x`, `bbox_origin_y`, `bbox_width` and `bbox_height`. A row without a box gets one from the
+detector. `month` and `camera_location_seq_no` are used when present. The month falls back to the
+image's EXIF timestamp. `--locations` takes the competition's locations CSV (camera latitude and
+longitude, for the light prediction).
+
+### Output
+
+The output keeps every input column and adds:
+
+| column | meaning |
+|---|---|
+| `antler_status`, `age_status` | the labels |
+| `p_antlered`, `p_antlerless_adult`, `p_young` | class probabilities |
+| `box_source`, `det_score` | `csv`, `detector` or `full_frame`, plus the detector's score |
+| `capture_mode`, `light`, `light_source`, `sun_elevation`, `datetime`, `deer_count`, `count_source`, `season` | the extras ([docs/EXTRAS.md](docs/EXTRAS.md)) |
+| `month_used`, `month_source` | the month behind the season-aware decision, and where it came from (`csv`, `exif`, `none`) |
+| `status`, `note` | `ok`, `full_frame` (no box and no deer detected, so the whole image was classified) or `error` (unreadable image, majority-class labels) |
+
+A bad row never stops the run. It is flagged in `status`/`note` and logged to stderr.
+
+### GPU
+
+```bash
+uv pip uninstall onnxruntime
+uv pip install "onnxruntime-gpu[cuda,cudnn]"
+uv run --no-sync predict.py path/to/images --device cuda -o predictions.csv
+```
+
+Install only one ONNX Runtime package. With both installed, the CPU one wins and CUDA silently
+goes missing.
+
+### Docker (CPU)
+
+```bash
+docker build -t oh-deer .
+docker run --rm -v "$PWD/images:/data" oh-deer /data -o /data/predictions.csv
+```
+
+## How it works
+
+1. **Find the deer.** Use the box from the CSV, or MegaDetector v6 (RT-DETR-c, exported to ONNX) takes its
+   top animal box. See [docs/DETECTOR.md](docs/DETECTOR.md).
+2. **Crop.** A padded square crop around the box, from the full-resolution frame.
+3. **Classify.** A fine-tuned DINOv2 ViT-L/14 at 448 px scores three classes: antlered adult,
+   antlerless adult and young. Each crop and its mirror image are averaged.
+4. **Decide.** The young class has a season-aware decision threshold (`bias.json`), which uses the
+   image's month when known.
+5. **Extras.** These come from the pixels, the EXIF timestamp, the sun position and the detections.
+
+The training code is not part of this repository.
+
+## Develop
+
+```bash
+uv run pytest                                  # tests (synthetic images; no competition data needed)
+uv run --extra bench oh-deer bench --synthetic 64   # speed, memory and model size, see docs/BENCH.md
+```
+
+## Rules we hold ourselves to
+
+- No person or hosted model ever looked at or labelled the competition's test images (competition
+  rule 4b).
+- Every dependency and set of weights is permissively licensed and allows commercial use. There is no
+  AGPL, NC or share-alike code or weights.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+## Credits
+
+- Detector weights: MegaDetector v6 `MDV6-apa-rtdetr-c` from Microsoft AI for Good
+  ([Zenodo 15398270](https://zenodo.org/records/15398270)), CC-BY-4.0. Model code: RT-DETRv2 by
+  lyuwenyu, Apache-2.0, as vendored in PytorchWildlife (MIT). We use it only for the ONNX export.
+- Classifier backbone: [DINOv2](https://github.com/facebookresearch/dinov2) (Meta), Apache-2.0.
+- Data: Snapshot Wisconsin, Wisconsin Department of Natural Resources.

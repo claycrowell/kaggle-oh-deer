@@ -1,0 +1,20 @@
+# Competition data and artifacts never go in git
+data/
+runs/
+*.onnx
+*.pt
+*.pth
+*.safetensors
+submissions/
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+
+# Model downloads (GitHub release assets)
+models/

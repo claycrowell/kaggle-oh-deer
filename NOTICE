@@ -1,0 +1,13 @@
+kaggle-oh-deer
+Copyright 2026 Clay Crowell
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The released model files are derived from third-party work:
+
+- MegaDetector v6 (MDV6-apa-rtdetr-c), Microsoft AI for Good, licensed CC-BY-4.0.
+  https://zenodo.org/records/15398270
+  Exported to ONNX with the RT-DETRv2 code by lyuwenyu (Apache-2.0), as vendored in
+  PytorchWildlife (MIT).
+- DINOv2, Meta Platforms, Inc., licensed Apache-2.0.
+  https://github.com/facebookresearch/dinov2

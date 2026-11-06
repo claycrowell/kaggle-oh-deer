@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kaggle-oh-deer"
+version = "0.0.1"
+description = "Antler and age classifier for Snapshot Wisconsin trail-camera deer images"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+# Base install is what `uv run predict.py` needs: ONNX Runtime inference on CPU, no torch.
+dependencies = ["pillow>=10", "numpy>=1.26", "onnxruntime>=1.20"]
+
+[project.optional-dependencies]
+# For `oh-deer bench`. For ONNX Runtime on a GPU, swap onnxruntime for onnxruntime-gpu.
+bench = [
+    "numpy>=1.26",
+    "pillow>=10",
+    "torch>=2.5",
+    "onnxruntime>=1.20",
+    "onnx>=1.17",
+    "onnxscript>=0.2",
+    "nvidia-ml-py>=12",
+]
+# For `oh_deer.onnx_model`. On a GPU, swap onnxruntime for onnxruntime-gpu.
+onnx = ["numpy>=1.26", "onnxruntime>=1.20", "onnx>=1.17", "onnxscript>=0.2"]
+# For scripts/export_mdv6.py (one-off detector export; users never need it).
+detector-export = ["numpy>=1.26", "torch>=2.5", "torchvision>=0.20", "onnxruntime>=1.20", "onnx>=1.17",
+                   "onnxscript>=0.2", "pyyaml>=6", "scipy>=1.11"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[project.scripts]
+oh-deer = "oh_deer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# CUDA torch on Windows/Linux (also runs on CPU); macOS takes the PyPI wheels.
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
