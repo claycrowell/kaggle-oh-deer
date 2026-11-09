@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageFile
 
-# Trail-camera JPEGs are sometimes truncated; decode what is there rather than fail.
+# Trail camera JPEGs are sometimes truncated; decode what is there rather than fail.
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 BOX_FORMATS = ("xyxy", "xywh", "cxcywh")

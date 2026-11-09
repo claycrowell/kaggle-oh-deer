@@ -30,7 +30,7 @@ from PIL import Image, ImageFile
 from oh_deer.bias import CLASSES
 from oh_deer.crops import crop_box, to_pixel_box
 
-ImageFile.LOAD_TRUNCATED_IMAGES = True  # trail-camera JPEGs are sometimes truncated
+ImageFile.LOAD_TRUNCATED_IMAGES = True  # trail camera JPEGs are sometimes truncated
 
 BOX_COLUMNS = ("bbox_origin_x", "bbox_origin_y", "bbox_width", "bbox_height")
 CROP_JPEG_QUALITY = 95  # the model saw crops read back from JPEG at this quality

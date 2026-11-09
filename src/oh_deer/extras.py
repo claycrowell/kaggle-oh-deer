@@ -29,7 +29,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageFile, ImageStat
 
-ImageFile.LOAD_TRUNCATED_IMAGES = True  # trail-camera JPEGs are sometimes truncated
+ImageFile.LOAD_TRUNCATED_IMAGES = True  # trail camera JPEGs are sometimes truncated
 
 KEYS = ("capture_mode", "light", "light_source", "sun_elevation", "datetime", "deer_count",
         "count_source", "season")

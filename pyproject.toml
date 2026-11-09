@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "kaggle-oh-deer"
 version = "0.0.1"
-description = "Antler and age classifier for Snapshot Wisconsin trail-camera deer images"
+description = "Antler and age classifier for Snapshot Wisconsin trail camera deer images"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"

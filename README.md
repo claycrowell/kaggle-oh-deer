@@ -1,7 +1,7 @@
 # kaggle-oh-deer
 
 Our tool for the Kaggle hackathon [Snapshot WI: Oh Deer](https://www.kaggle.com/competitions/snapshot-wi-oh-deer)
-(UW–Madison ML+X with the Wisconsin DNR's Snapshot Wisconsin). For each deer in a trail-camera image it predicts:
+(UW–Madison ML+X with the Wisconsin DNR's Snapshot Wisconsin). For each deer in a trail camera image it predicts:
 
 - **Antlers:** `ANTLERED` or `ANTLERLESS`
 - **Age:** `ADULT` or `YOUNG`
