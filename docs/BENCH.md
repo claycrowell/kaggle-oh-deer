@@ -65,7 +65,89 @@ allocations never count against the next. Per pair:
   using the GPU leak into it. The table marks it with `~`.
 
 
-## Results
+## Results: shipped classifier, 2026-11-03
 
-CPU and GPU timings for the shipped classifier and detector, and for `predict` end to end, are
-added here once the release models are frozen.
+The model is the shipped DINOv2-L/14 classifier at 448 px: `dinov2_l448.onnx`, 1.22 GB, with mirrored-image averaging on
+(`hflip_tta: true` in `model.json`), which is what `predict` runs by default. We also measured three
+variants made from the same weights. They are **not shipped**:
+
+- **fp32, no hflip:** the same file with `hflip_tta: false`, so one forward pass per deer instead of two.
+- **fp16:** exported in half precision from the same weights, 608 MB. It runs on the GPU only. It passed
+  the same parity check as the fp32 file: the largest probability difference was 0.0006 on 32 crops.
+- **int8:** ONNX Runtime's int8 quantization with per-tensor weights, 311 MB, for CPU.
+
+Machine: AMD Ryzen 9 3900X (12 cores, 24 threads), RTX 2080 Ti 11 GB (driver 610.88), Windows 11,
+Python 3.14.3, ONNX Runtime 1.31.0. The machine was otherwise idle.
+
+### `predict` end to end
+
+`oh-deer predict` ran on real competition frames (never test images) with a CSV that gives the
+year, month and location. Each row is one deer.
+
+- **GPU:** 200 rows.
+- **CPU:** the first 100 of those rows.
+- **"With box":** the CSV gives the deer box.
+- **"No box":** the box columns were removed, so MegaDetector v6 finds the deer first.
+
+Times are wall-clock for the whole command divided by the number of rows. They include Python
+startup, model loading, JPEG decoding, cropping, the extras and writing the CSV, so they are what a
+user actually waits for.
+
+| device | model | hflip | box | s per deer | deer per s | labels same as shipped default |
+|---|---|---|---|---|---|---|
+| CPU | **fp32 (shipped)** | **on** | CSV | **4.00** | 0.25 | (reference) |
+| CPU | fp32 | off | CSV | 2.04 | 0.49 | 99/100 |
+| CPU | int8 | on | CSV | 3.10 | 0.32 | 97/100 |
+| CPU | fp32 (shipped) | on | detector | 4.24 | 0.24 | 98/100 |
+| GPU | **fp32 (shipped)** | **on** | CSV | **0.253** | 4.0 | (reference) |
+| GPU | fp32 | off | CSV | 0.152 | 6.6 | 198/200 |
+| GPU | fp16 | on | CSV | 0.118 | 8.5 | 200/200 |
+| GPU | fp16 | off | CSV | 0.082 | 12.2 | 198/200 |
+| GPU | fp32 (shipped) | on | detector | 0.295 | 3.4 | 198/200 |
+| GPU | fp16 | on | detector | 0.156 | 6.4 | 197/200 |
+
+The last column compares each run's antler and age labels with the shipped default on the same
+device. CPU and GPU fp32 with hflip gave identical labels on all 100 shared rows, with a largest
+probability difference below 0.0001.
+
+### Model only (`oh-deer bench`)
+
+The model alone was timed on 32 real frames with the classifier's ONNX file:
+
+- **Latency:** one image at a time, without hflip, so one forward pass. Decode is the JPEG
+  decode plus resize.
+- **Throughput:** batch 8 on CPU, batch 16 on GPU. That pass also includes decoding.
+
+```bash
+oh-deer bench --images bench_images32 --onnx-model models/dinov2_l448/dinov2_l448.onnx --devices cpu --batch-size 8 --passes 1
+oh-deer bench --images bench_images32 --onnx-model dinov2_l448.fp16.onnx --devices cuda
+```
+
+| device | model | on disk | p50 ms | p95 ms | infer p50 ms | decode p50 ms | img/s | img/s (model only) | peak RAM | peak VRAM | load s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| CPU | **fp32 (shipped)** | 1.22 GB | 1,667 | 1,764 | 1,638 | 28 | 0.57 | 0.57 | 4.27 GB | – | 2.2 |
+| CPU | int8 | 311 MB | 1,621 | 1,653 | 1,595 | 26 | 0.60 | 0.61 | 1.72 GB | – | 1.0 |
+| GPU | **fp32 (shipped)** | 1.22 GB | 113 | 122 | 90 | 23 | 8.7 | 10.9 | 1.69 GB | ~9.8 GB | 1.9 |
+| GPU | fp16 | 608 MB | 60 | 63 | 38 | 22 | 18.7 | 32.9 | 1.11 GB | ~5.5 GB | 1.5 |
+
+The detector, MegaDetector v6 (RT-DETR-c), is a separate 80 MB ONNX file, `mdv6_rtdetr_c.onnx`.
+It loads only when a row has no box.
+
+### What this tells us
+
+1. **The shipped default takes about 4 s per deer on a desktop CPU and 0.25 s on a GPU.** About half
+   of that is the second, mirrored pass: turning hflip off halves the time on both devices and
+   changed 1–2 labels in 100.
+2. **No GPU is needed, and RAM is the main requirement.** On CPU the classifier peaks at about
+   4.3 GB of RAM.
+3. **On the GPU, fp16 is about 2× faster and gave the same labels.** End to end it was 0.118 vs
+   0.253 s per deer with hflip, with the same labels on all 200 rows and the largest probability
+   difference 0.0016. It also halves the file to 608 MB.
+4. **On the CPU, int8 saves memory but not model time.** Model-only latency is 1.62 vs 1.67 s,
+   with 311 MB on disk vs 1.22 GB and 1.7 vs 4.3 GB of RAM. End to end, int8 took 3.10 vs 4.00 s
+   per deer. That gap is bigger than the model-only bench explains, and we have not tracked it
+   down, so treat the bench row as the controlled number. int8 changed 3 of 100 labels.
+5. **Finding the box costs little.** The detector adds about 0.04 s per deer on the GPU and 0.24 s
+   on the CPU, including loading it once.
+6. **GPU VRAM numbers are rough.** Windows reports only whole-GPU growth (the `~`). That includes
+   ONNX Runtime's memory arena, which grows to fit batch 16. It is not the model's minimum.
