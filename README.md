@@ -8,7 +8,7 @@ Our tool for the Kaggle hackathon [Snapshot WI: Oh Deer](https://www.kaggle.com/
 
 It also predicts, for every image:
 
-- **Capture mode:** infrared or colour
+- **Capture mode:** infrared or color
 - **Light:** day, twilight or night
 - **Deer count**
 - **Season**
@@ -36,7 +36,7 @@ That's all: the detector finds each deer and the classifier labels it.
 uv run predict.py path/to/images --csv rows.csv -o predictions.csv
 ```
 
-`rows.csv` has one row per deer: `filename`, plus the competition's normalised box columns
+`rows.csv` has one row per deer: `filename`, plus the competition's normalized box columns
 `bbox_origin_x`, `bbox_origin_y`, `bbox_width` and `bbox_height`. A row without a box gets one from the
 detector. `month` and `camera_location_seq_no` are used when present. The month falls back to the
 image's EXIF timestamp. `--locations` takes the competition's locations CSV (camera latitude and
@@ -97,7 +97,7 @@ uv run --extra bench oh-deer bench --synthetic 64   # speed, memory and model si
 
 ## Rules we hold ourselves to
 
-- No person or hosted model ever looked at or labelled the competition's test images (competition
+- No person or hosted model ever looked at or labeled the competition's test images (competition
   rule 4b).
 - Every dependency and set of weights is permissively licensed and allows commercial use. There is no
   AGPL, NC or share-alike code or weights.

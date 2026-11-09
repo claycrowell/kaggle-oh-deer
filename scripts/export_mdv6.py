@@ -15,7 +15,7 @@ The graph takes ``images`` (float32 ``N x 3 x 640 x 640``, RGB in [0, 1], a plai
 the whole frame) and ``orig_sizes`` (int64 ``N x 2``, width and height in pixels). It returns
 ``labels`` (int64 ``N x 300``, 0 animal, 1 person, 2 vehicle), ``boxes`` (float32 ``N x 300 x 4``,
 ``x0 y0 x1 y1`` in pixels) and ``scores`` (float32 ``N x 300``). ``detector.json`` holds the input
-spec, class names, sha256, licences and the parity check against the torch model.
+spec, class names, sha256, licenses and the parity check against the torch model.
 """
 
 from __future__ import annotations
@@ -103,7 +103,7 @@ def main() -> int:
         "sha256": sha256(onnx_path),
         "input": {"size": SIZE, "resize": "bilinear", "scale": "0-1", "mean": None, "std": None},
         "classes": CLASS_NAMES,
-        "licence": {
+        "license": {
             "weights": "CC-BY-4.0, MDV6-apa-rtdetr-c, https://zenodo.org/records/15398270 (Microsoft AI for Good)",
             "code": "RT-DETRv2 (lyuwenyu), Apache-2.0; vendored copy from PytorchWildlife (MIT)",
         },

@@ -39,7 +39,7 @@ given box:
 
 `scripts/validate_detector.py` reproduces the box agreement on the training images.
 
-## Licences
+## Licenses
 
 - Weights: `MDV6-apa-rtdetr-c` from [Zenodo 15398270](https://zenodo.org/records/15398270), CC-BY-4.0.
 - Code: RT-DETRv2 (lyuwenyu), Apache-2.0, as vendored in PytorchWildlife (MIT). It is used only for

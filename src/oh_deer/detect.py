@@ -26,7 +26,7 @@ MIN_SCORE = 0.1  # below this, no deer box (docs/DETECTOR.md ran MDv6 at 0.1)
 
 @dataclass
 class Detection:
-    """The top animal box (normalised ``xywh``, the training CSV's ``bbox_*`` order) and its score,
+    """The top animal box (normalized ``xywh``, the training CSV's ``bbox_*`` order) and its score,
     plus every animal box at or above :data:`MIN_SCORE` as ``[x0, y0, x1, y1, score, class]`` in pixels,
     the input to :func:`oh_deer.extras.count_deer`. ``box`` is None when there is no such box."""
 
@@ -67,8 +67,8 @@ def _iou_xywh(a: Sequence[float], b: Sequence[float]) -> float:
 
 def distinct_boxes(detection: Detection, width: int, height: int,
                    exclude: Sequence[Sequence[float]] = ()) -> list[tuple[tuple[float, ...], float]]:
-    """One normalised ``xywh`` box (with its score) per detected deer, best first: overlapping
-    detections are merged, and deer that a box in ``exclude`` (normalised ``xywh``, e.g. the image's
+    """One normalized ``xywh`` box (with its score) per detected deer, best first: overlapping
+    detections are merged, and deer that a box in ``exclude`` (normalized ``xywh``, e.g. the image's
     CSV boxes) already covers are dropped. The n-th boxless row of an image takes the n-th box."""
     kept: list[tuple[tuple[float, ...], float]] = []
     for x0, y0, x1, y1, score, _ in detection.dets:  # already sorted by score

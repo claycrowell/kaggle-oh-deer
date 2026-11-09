@@ -169,7 +169,7 @@ SECOND_DEER = ((0.7, 0.7, 0.2, 0.2), 0.8)
 
 
 class FakeDetector:
-    """Stands in for OnnxDetector's model: fixed raw animal boxes (normalised xywh, score) per image,
+    """Stands in for OnnxDetector's model: fixed raw animal boxes (normalized xywh, score) per image,
     turned into a Detection by the real :func:`oh_deer.detect.select`. ``fail`` makes it raise."""
 
     def __init__(self, box=(0.1, 0.2, 0.3, 0.4), score=0.9, second=False, deer=None, fail=False):

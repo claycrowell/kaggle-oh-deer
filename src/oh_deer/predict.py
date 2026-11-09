@@ -1,15 +1,15 @@
-"""``oh-deer predict``: a folder of images plus a CSV of deer boxes in, one labelled row per box out.
+"""``oh-deer predict``: a folder of images plus a CSV of deer boxes in, one labeled row per box out.
 
 Without boxes, a detector (:class:`oh_deer.detect.OnnxDetector`, MegaDetector v6) finds them: rows
 whose box is missing get the image's top animal box (``box_source`` is ``detector``), and with no
 CSV at all every image in the folder becomes one row.
 
-Each row's box (normalised ``xywh``, the training CSV's ``bbox_*`` columns) is cropped exactly as
+Each row's box (normalized ``xywh``, the training CSV's ``bbox_*`` columns) is cropped exactly as
 training cropped it, run through an exported model (:class:`oh_deer.onnx_model.OnnxClassifier`) and
-labelled with the young bias for its month. The month comes from the CSV, else the image's EXIF
+labeled with the young bias for its month. The month comes from the CSV, else the image's EXIF
 timestamp, else the global bias is used; ``month_source`` says which. Extras
 (:func:`oh_deer.extras.extras`) are added per row unless switched off. A bad row (unreadable image,
-missing box with no detector) is labelled with a fallback and flagged in ``status``/``note``; it never
+missing box with no detector) is labeled with a fallback and flagged in ``status``/``note``; it never
 stops the run.
 
 Needs the onnx extra. No torch.
@@ -69,7 +69,7 @@ def _month(value) -> int | None:
 
 
 def _box(row: Mapping[str, str]) -> tuple[float, ...] | None:
-    """The row's normalised xywh box, or None if a value is missing or the box is empty."""
+    """The row's normalized xywh box, or None if a value is missing or the box is empty."""
     box = tuple(_float(row.get(c)) for c in BOX_COLUMNS)
     if any(v is None for v in box) or box[2] <= 0 or box[3] <= 0:
         return None

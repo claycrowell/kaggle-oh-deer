@@ -11,7 +11,7 @@ MADISON = (43.07, -89.40)
 
 
 def _noise(mode_ir: bool, size=(320, 240), seed=0) -> Image.Image:
-    """Smooth random image; IR frames are grey stored as RGB (R == G == B)."""
+    """Smooth random image; IR frames are gray stored as RGB (R == G == B)."""
     rng = random.Random(seed)
     small = Image.frombytes("RGB", (16, 12), rng.randbytes(16 * 12 * 3)).resize(size, Image.BICUBIC)
     return small.convert("L").convert("RGB") if mode_ir else small
@@ -28,10 +28,10 @@ def _jpeg(tmp_path, ir: bool, stamp: str | None = "2024:06:21 22:30:00", name="x
     return path
 
 
-def test_capture_mode_separates_grey_and_colour(tmp_path):
+def test_capture_mode_separates_gray_and_color(tmp_path):
     assert X.capture_mode(_noise(True)) == "ir"
     assert X.capture_mode(_noise(False)) == "color"
-    # JPEG chroma noise on a grey frame stays well under the threshold.
+    # JPEG chroma noise on a gray frame stays well under the threshold.
     with Image.open(_jpeg(tmp_path, ir=True)) as im:
         assert X.channel_diff(im) < 0.5
 
@@ -49,7 +49,7 @@ def test_exif_datetime(tmp_path):
     (datetime(2024, 3, 10, 1, 59), 7),   # CST, just before the spring change
     (datetime(2024, 3, 10, 3, 0), 8),    # CDT
     (datetime(2024, 7, 1, 12, 0), 17),
-    (datetime(2024, 11, 3, 0, 59), 5),   # CDT, before the autumn change
+    (datetime(2024, 11, 3, 0, 59), 5),   # CDT, before the fall change
     (datetime(2024, 11, 3, 2, 0), 8),    # CST
     (datetime(2024, 12, 31, 23, 0), 5),  # next UTC day
 ])
@@ -139,9 +139,9 @@ def test_extras_without_location_uses_wisconsin_centroid(tmp_path):
 
 @pytest.mark.parametrize(("ir", "stamp", "light", "source"), [
     (True, "2024:06:21 12:00:00", "night", "capture_mode_override"),    # IR, sun ~65 degrees up
-    (False, "2024:06:21 23:59:00", "day", "capture_mode_override"),     # colour, sun ~-20 degrees
+    (False, "2024:06:21 23:59:00", "day", "capture_mode_override"),     # color, sun ~-20 degrees
     (True, "2024:06:21 06:00:00", "day", "sun_centroid"),               # IR, sun ~6 degrees: no override
-    (False, "2024:06:21 21:20:00", "twilight", "sun_centroid"),         # colour, sun ~-5: no override
+    (False, "2024:06:21 21:20:00", "twilight", "sun_centroid"),         # color, sun ~-5: no override
 ])
 def test_extras_pixels_override_clear_contradictions(tmp_path, ir, stamp, light, source):
     out = X.extras(_jpeg(tmp_path, ir=ir, stamp=stamp))

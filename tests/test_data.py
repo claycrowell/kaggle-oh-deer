@@ -30,7 +30,7 @@ def test_load_records_parses_labels_and_derived_fields(tmp_path):
     assert (box.x0, box.y0, box.x1, box.y1) == (400, 600, 1200, 900)
 
 
-def test_unlabelled_rows_are_allowed(tmp_path):
+def test_unlabeled_rows_are_allowed(tmp_path):
     header = HEADER.replace(",antler_status,age_status", "")
     path = write(tmp_path, "a.jpg,2020,1,0.1,0.1,0.2,0.2,0.97,1\n", header)
     (rec,) = load_records(path)

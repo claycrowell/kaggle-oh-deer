@@ -31,7 +31,7 @@ class Skip(Exception):
 
 
 def decode(path: str, size: int) -> np.ndarray:
-    """Read an image and turn it into a normalised CHW float32 array."""
+    """Read an image and turn it into a normalized CHW float32 array."""
     with Image.open(path) as im:
         im = im.convert("RGB").resize((size, size), Image.BILINEAR)
         x = np.asarray(im, dtype=np.float32).transpose(2, 0, 1) / 255.0

@@ -34,7 +34,7 @@ def build_parser(extension=None) -> argparse.ArgumentParser:
     predict = sub.add_parser("predict", help="Predict labels for the deer boxes in a folder of images.")
     predict.add_argument("images", help="Folder of images to classify.")
     predict.add_argument("--csv",
-                         help="Rows to label: filename + bbox_origin_x/y, bbox_width/height (normalised); "
+                         help="Rows to label: filename + bbox_origin_x/y, bbox_width/height (normalized); "
                               "month and camera_location_seq_no are used when present. Without it, "
                               "every image in the folder is one row and the detector finds the deer.")
     predict.add_argument("--detector",

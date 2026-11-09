@@ -3,7 +3,7 @@
 Schema (``Snapshot_WI-Oh_Deer_data-v2.csv``, one row per image):
 ``filename, year, month, bbox_origin_x, bbox_origin_y, bbox_width, bbox_height,
 bbox_confidence, antler_status, age_status, camera_location_seq_no``. Boxes are
-MegaDetector-style: normalised ``xywh`` with the origin at the top-left corner.
+MegaDetector-style: normalized ``xywh`` with the origin at the top-left corner.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ AGE_LABELS = ("ADULT", "YOUNG")
 
 @dataclass(frozen=True)
 class Record:
-    """One labelled image. ``antler``/``age`` are ``None`` for unlabelled rows."""
+    """One labeled image. ``antler``/``age`` are ``None`` for unlabeled rows."""
 
     filename: str
     year: int
@@ -60,7 +60,7 @@ def _label(value: str | None, allowed: tuple[str, ...], column: str) -> str | No
 
 
 def load_records(path: Path) -> list[Record]:
-    """Read the ground-truth CSV. Label columns may be absent (an unlabelled test file)."""
+    """Read the ground-truth CSV. Label columns may be absent (an unlabeled test file)."""
     with open(path, newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     records = [

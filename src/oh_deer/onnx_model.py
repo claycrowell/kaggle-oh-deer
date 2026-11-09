@@ -24,7 +24,7 @@ CPU = ("CPUExecutionProvider",)
 
 
 def preprocess(image: Image.Image | Path | str, size: int, mean: Sequence[float], std: Sequence[float]):
-    """A crop as a normalised ``3 x size x size`` float32 array, the same as training's test transform
+    """A crop as a normalized ``3 x size x size`` float32 array, the same as training's test transform
     (bicubic resize, ``ToTensor``, ``Normalize``)."""
     import numpy as np
 

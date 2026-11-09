@@ -45,7 +45,7 @@ class DummyDeerNet(nn.Module):
 
 
 def export(out_dir: Path, input_size: int = 448) -> dict:
-    """Write TorchScript and ONNX copies of a randomly initialised DummyDeerNet."""
+    """Write TorchScript and ONNX copies of a randomly initialized DummyDeerNet."""
     out_dir.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(0)
     model = DummyDeerNet().eval()

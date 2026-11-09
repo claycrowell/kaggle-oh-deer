@@ -43,7 +43,7 @@ allocations never count against the next. Per pair:
 
 | JSON field | Meaning |
 |---|---|
-| `latency_ms` | p50/p95/mean/min/max per image at batch 1: decode + resize + normalise + infer, outputs copied to the host. This is what a user running `predict` on a folder waits for |
+| `latency_ms` | p50/p95/mean/min/max per image at batch 1: decode + resize + normalize + infer, outputs copied to the host. This is what a user running `predict` on a folder waits for |
 | `decode_ms`, `infer_ms` | The same latency split into its two parts |
 | `throughput_ips` | Images/s at `--batch-size`, including single-threaded decode |
 | `infer_throughput_ips` | Images/s for the model calls alone in that pass |

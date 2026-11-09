@@ -9,14 +9,14 @@ training set is in docs/EXTRAS.md; ``scripts/validate_extras.py`` reproduces it.
 - ``light``: ``"day"``, ``"twilight"`` or ``"night"`` from the sun's elevation, when the EXIF
   timestamp is known: at the camera if a location is given, else at the Wisconsin centroid
   (``light_source = "sun_centroid"``; every camera is within 3.3 degrees of it). When the pixels
-  clearly disagree (IR with the sun well up, colour with it well down), the pixels win
-  (``"capture_mode_override"``). Without a timestamp, IR -> night and colour -> day.
+  clearly disagree (IR with the sun well up, color with it well down), the pixels win
+  (``"capture_mode_override"``). Without a timestamp, IR -> night and color -> day.
 - ``deer_count``: animal detections above a score threshold when detector output is given,
   else the number of boxes the input row carries.
 - ``season``: meteorological season (Dec-Feb winter, ...) from the row's month, else EXIF.
 
 Sun position is the NOAA solar calculator algorithm (public domain), so there is no extra
-dependency or licence to track.
+dependency or license to track.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ ImageFile.LOAD_TRUNCATED_IMAGES = True  # trail-camera JPEGs are sometimes trunc
 KEYS = ("capture_mode", "light", "light_source", "sun_elevation", "datetime", "deer_count",
         "count_source", "season")
 
-# Mean |R-G|, |G-B|, |R-B| at 200x150, in 0-255 units. IR frames measure ~0, colour frames
+# Mean |R-G|, |G-B|, |R-B| at 200x150, in 0-255 units. IR frames measure ~0, color frames
 # 5-40 (docs/EXTRAS.md has the training-set histogram).
 IR_MAX_CHANNEL_DIFF = 2.0
 GRAY_SIZE = (200, 150)
@@ -46,7 +46,7 @@ TWILIGHT_MIN_ELEVATION = -6.0
 # Every camera is in Wisconsin. Using its centroid moves the sun by at most 3.3 degrees.
 WI_CENTROID = (44.6, -89.9)
 # Beyond these the pixels beat the clock: IR with the sun this high is a wrong clock or a dark
-# scene, and so is colour with the sun this far down (docs/EXTRAS.md).
+# scene, and so is color with the sun this far down (docs/EXTRAS.md).
 IR_OVERRIDE_MIN_ELEVATION = 10.0
 COLOR_OVERRIDE_MAX_ELEVATION = -10.0
 

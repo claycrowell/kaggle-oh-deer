@@ -9,7 +9,7 @@ from oh_deer.extras import count_deer
 MODEL = Path(__file__).resolve().parents[1] / "models" / "mdv6_rtdetr_c"
 
 
-def test_select_takes_the_top_animal_box_normalised():
+def test_select_takes_the_top_animal_box_normalized():
     labels = [1, ANIMAL, ANIMAL, 2]
     boxes = [[0, 0, 100, 100], [100, 50, 300, 250], [10, 10, 20, 20], [0, 0, 400, 300]]
     scores = [0.99, 0.8, 0.95, 0.99]  # person and vehicle never win

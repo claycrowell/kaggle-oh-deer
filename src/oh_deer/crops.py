@@ -1,7 +1,7 @@
 """Full-resolution padded crops around deer boxes.
 
 Boxes come in through :func:`to_pixel_box`, which accepts the common layouts in pixel or
-normalised units.
+normalized units.
 Everything after that works on pixel ``Box`` values.
 """
 

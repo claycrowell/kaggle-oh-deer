@@ -29,16 +29,16 @@ def _utc_fixed(hours: int):
     return lambda local: (local + timedelta(hours=hours)).replace(tzinfo=timezone.utc)
 
 
-# Candidate readings of the camera clock. The sharper IR/colour split by sun elevation wins.
+# Candidate readings of the camera clock. The sharper IR/color split by sun elevation wins.
 CLOCKS = {"central (CST/CDT)": X.central_to_utc, "CST all year": _utc_fixed(6),
           "CDT all year": _utc_fixed(5)}
 
 
 def best_threshold(pairs: list[tuple[float, bool]]) -> tuple[float, float]:
-    """Elevation threshold that best separates IR (below) from colour (above), and its accuracy."""
+    """Elevation threshold that best separates IR (below) from color (above), and its accuracy."""
     pairs = sorted(pairs)
     n_color = sum(not ir for _, ir in pairs)
-    best = (n_color, pairs[0][0] - 1)  # everything above the threshold: all colour correct
+    best = (n_color, pairs[0][0] - 1)  # everything above the threshold: all color correct
     correct = n_color
     for elev, ir in pairs:
         correct += 1 if ir else -1

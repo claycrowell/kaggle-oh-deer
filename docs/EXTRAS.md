@@ -22,9 +22,9 @@ in `row` counts as absent, and an unreadable EXIF block gives `datetime = None` 
   is within 3.3° of sun elevation of it, and day/night flips on 1.3% of minutes over a year,
   all within about 20 min of sunrise or sunset.
 - `capture_mode_override`: the pixels clearly contradict the sun, so the pixels win. IR with the
-  sun above 10° gives `night`, and colour with the sun below -10° gives `day`. A frame is either
+  sun above 10° gives `night`, and color with the sun below -10° gives `day`. A frame is either
   from a wrong clock or a scene dark enough to trigger IR.
-- `capture_mode`: no timestamp, so IR gives `night` and colour gives `day`.
+- `capture_mode`: no timestamp, so IR gives `night` and color gives `day`.
 
 Twilight is civil twilight: sun between 0° and -6°. Camera clocks are read as US Central time
 with DST (see below).
