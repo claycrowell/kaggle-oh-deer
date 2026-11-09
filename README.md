@@ -68,6 +68,17 @@ uv run --no-sync predict.py path/to/images --device cuda -o predictions.csv
 Install only one ONNX Runtime package. With both installed, the CPU one wins and CUDA silently
 goes missing.
 
+**Faster on a GPU:** the release also has `kaggle-oh-deer-models-fp16.zip` (608 MB), a half-precision
+copy of the same classifier. Unzip it at the repo root, which gives `models/dinov2_l448_fp16/`, and run:
+
+```bash
+uv run --no-sync predict.py path/to/images --device cuda --model models/dinov2_l448_fp16 -o predictions.csv
+```
+
+On an RTX 2080 Ti it takes 0.12 s per deer instead of 0.25 s. It gave the same labels as the default
+model on all 200 rows we compared (see [docs/BENCH.md](docs/BENCH.md)). It is for NVIDIA GPUs only; on
+the CPU, use the default model.
+
 ### Docker (CPU)
 
 ```bash

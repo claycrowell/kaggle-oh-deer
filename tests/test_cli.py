@@ -44,3 +44,12 @@ def test_default_model_folders_are_found_from_anywhere(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert _find("src/oh_deer") == repo / "src" / "oh_deer"  # missing here, present at the repo root
     assert _find("nope/at/all") == Path("nope/at/all")
+
+
+def test_fp16_model_on_cpu_gets_a_note():
+    from oh_deer.cli import device_note
+
+    assert "--device cuda" in device_note({"dtype": "fp16"}, ["CPUExecutionProvider"])
+    assert device_note({"dtype": "fp16"}, ["CUDAExecutionProvider"]) is None
+    assert device_note({"dtype": "fp32"}, ["CPUExecutionProvider"]) is None
+    assert device_note({}, ["CPUExecutionProvider"]) is None

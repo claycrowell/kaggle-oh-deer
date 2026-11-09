@@ -60,6 +60,14 @@ def build_parser(extension=None) -> argparse.ArgumentParser:
     return parser
 
 
+def device_note(manifest: dict, providers) -> str | None:
+    """A warning when the model and the device don't match: the fp16 classifier is for NVIDIA GPUs."""
+    if manifest.get("dtype") == "fp16" and "CUDAExecutionProvider" not in providers:
+        return ("this is the fp16 GPU model but it is running on the CPU; use --device cuda, "
+                "or the fp32 model (models/dinov2_l448) on the CPU")
+    return None
+
+
 def _find(path: str) -> Path:
     """``path`` as given; a relative path that doesn't exist from here is also tried from the repo root,
     so the default model folders work wherever ``predict`` is run from."""
@@ -87,6 +95,8 @@ def _predict(args: argparse.Namespace) -> int:
         raise ValueError(f"some rows have no box and there is no detector at {args.detector}; "
                          "pass --detector, or --no-detector to classify those rows as a full frame")
     classifier = OnnxClassifier(Path(args.model), device=args.device)
+    if note := device_note(classifier.manifest, classifier.providers):
+        print(f"oh-deer predict: {note}", file=sys.stderr)
     detector = None
     if need_detector:
         from oh_deer.detect import OnnxDetector
