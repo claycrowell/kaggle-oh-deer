@@ -75,9 +75,9 @@ copy of the same classifier. Unzip it at the repo root, which gives `models/dino
 uv run --no-sync predict.py path/to/images --device cuda --model models/dinov2_l448_fp16 -o predictions.csv
 ```
 
-On an RTX 2080 Ti it takes 0.12 s per deer instead of 0.25 s. It gave the same labels as the default
-model on all 200 rows we compared (see [docs/BENCH.md](docs/BENCH.md)). It is for NVIDIA GPUs only; on
-the CPU, use the default model.
+On an RTX 2080 Ti, mirroring every deer, it took 0.12 s per deer instead of 0.25 s. It gave the same
+labels as the default model on all 200 rows we compared (see [docs/BENCH.md](docs/BENCH.md)). It is for
+NVIDIA GPUs only; on the CPU, use the default model.
 
 ### Docker (CPU)
 
@@ -92,7 +92,10 @@ docker run --rm -v "$PWD/images:/data" oh-deer /data -o /data/predictions.csv
    top animal box. See [docs/DETECTOR.md](docs/DETECTOR.md).
 2. **Crop.** A padded square crop around the box, from the full-resolution frame.
 3. **Classify.** A fine-tuned DINOv2 ViT-L/14 at 448 px scores three classes: antlered adult,
-   antlerless adult and young. Each crop and its mirror image are averaged.
+   antlerless adult and young. When the call is close (about 1 deer in 6), the crop's mirror image is
+   scored too and the two are averaged. On photos the model was not trained on, that gave the same
+   labels as mirroring every deer in about half the CPU time (2.1 vs 4.3 s per deer).
+   `--mirror always` mirrors every deer; `--mirror never` mirrors none.
 4. **Decide.** The young class has a season-aware decision threshold (`bias.json`), which uses the
    image's month when known.
 5. **Extras.** These come from the pixels, the EXIF timestamp, the sun position and the detections.

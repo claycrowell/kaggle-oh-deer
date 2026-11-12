@@ -46,6 +46,9 @@ def build_parser(extension=None) -> argparse.ArgumentParser:
     predict.add_argument("--model", default="models/dinov2_l448",
                          help="Classifier folder (model.json, ONNX graph, bias.json).")
     predict.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    predict.add_argument("--mirror", choices=("auto", "always", "never"),
+                         help="Mirrored second pass: auto (default) only for deer whose call is close, "
+                              "always for every deer (twice the model time), or never.")
     predict.add_argument("--batch-size", type=_positive_int, default=8)
     predict.add_argument("--locations", help="Locations CSV (camera lat/lon for the light extra).")
     predict.add_argument("--no-extras", action="store_true", help="Skip the extra per-image predictions.")
@@ -94,7 +97,7 @@ def _predict(args: argparse.Namespace) -> int:
     if need_detector and not Path(args.detector).exists():
         raise ValueError(f"some rows have no box and there is no detector at {args.detector}; "
                          "pass --detector, or --no-detector to classify those rows as a full frame")
-    classifier = OnnxClassifier(Path(args.model), device=args.device)
+    classifier = OnnxClassifier(Path(args.model), device=args.device, mirror=args.mirror)
     if note := device_note(classifier.manifest, classifier.providers):
         print(f"oh-deer predict: {note}", file=sys.stderr)
     detector = None
@@ -107,6 +110,8 @@ def _predict(args: argparse.Namespace) -> int:
                        locations=locations, batch_size=args.batch_size, detector=detector)
     write_predictions(Path(args.output), out)
     print(f"{summary(out)} -> {args.output}")
+    if classifier.mirror == "auto" and classifier.n_crops:
+        print(f"mirrored pass on {classifier.n_mirrored} of {classifier.n_crops} deer (--mirror auto)")
     return 0
 
 

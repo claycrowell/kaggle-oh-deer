@@ -246,7 +246,7 @@ def _flush(classifier, crops: list, months: list, pending: list[dict], batch_siz
     """Classify the pending crops and fill in their rows."""
     if not crops:
         return
-    proba = classifier.predict_proba(crops, batch_size=batch_size)
+    proba = classifier.predict_proba(crops, batch_size=batch_size, months=months)
     labels = classifier.labels(proba, months)
     for rec, p, (antler, age) in zip(pending, proba, labels, strict=True):
         rec["antler_status"], rec["age_status"] = antler, age

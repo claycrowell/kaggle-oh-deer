@@ -32,10 +32,12 @@ class FakeClassifier:
 
     def __init__(self):
         self.seen_months = []
+        self.proba_months = []
 
-    def predict_proba(self, images, batch_size=8):
+    def predict_proba(self, images, batch_size=8, months=None):
         import numpy as np
 
+        self.proba_months.extend(months)
         out = []
         for im in images:
             assert im.size == (self.size, self.size)
@@ -86,6 +88,7 @@ def test_predict_rows_month_sources_and_order(tmp_path):
     assert [r["filename"] for r in out] == ["a.jpg", "a.jpg", "b.jpg", "b.jpg"]
     assert [(r["month_used"], r["month_source"]) for r in out] == [(9, "csv"), (6, "exif"), (None, "none"), (12, "csv")]
     assert clf.seen_months == [9, 6, None, 12]
+    assert clf.proba_months == [9, 6, None, 12]  # the mirror check sees the same months
     for r in out:
         assert (r["antler_status"], r["age_status"]) in CLS3_PAIRS.values()
         assert abs(sum(r[f"p_{c}"] for c in CLASSES) - 1) < 1e-4

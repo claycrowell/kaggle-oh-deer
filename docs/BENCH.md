@@ -67,8 +67,11 @@ allocations never count against the next. Per pair:
 
 ## Results: shipped classifier, 2026-11-03
 
+These results are for v1.0, which mirrored every deer. Since v1.1, `predict` mirrors only close calls
+by default; see [Selective mirror (v1.1)](#selective-mirror-v11-2026-11-12) below.
+
 The model is the shipped DINOv2-L/14 classifier at 448 px: `dinov2_l448.onnx`, 1.22 GB, with mirrored-image averaging on
-(`hflip_tta: true` in `model.json`), which is what `predict` runs by default. We also measured three
+(`hflip_tta: true` in `model.json`), which is what `predict` ran by default in v1.0. We also measured three
 variants made from the same weights. They are **not shipped**:
 
 - **fp32, no hflip:** the same file with `hflip_tta: false`, so one forward pass per deer instead of two.
@@ -151,3 +154,35 @@ It loads only when a row has no box.
    on the CPU, including loading it once.
 6. **GPU VRAM numbers are rough.** Windows reports only whole-GPU growth (the `~`). That includes
    ONNX Runtime's memory arena, which grows to fit batch 16. It is not the model's minimum.
+
+
+## Selective mirror (v1.1), 2026-11-12
+
+Averaging each crop with its mirror image improves accuracy slightly, but it runs the model twice.
+The mirror only matters when the call is close. So since v1.1, `predict --mirror auto` (the
+default) runs the mirrored pass only when the top two classes are less than 1.5 apart in log
+probability, after the season-aware young threshold. `--mirror always` is the v1.0 behavior, and
+`--mirror never` skips the mirror.
+
+Same machine as above, with ONNX Runtime 1.31.1 on the GPU. The times are end-to-end `predict`
+wall clock per deer, measured the same way as above. The rows were photos the classifier had not
+been trained on, because on its own training photos it is more confident and mirrors fewer deer.
+The GPU run covered all of those photos, and the CPU run the first 100 of them.
+
+| device | `--mirror` | deer mirrored | s per deer | labels same as `always` |
+|---|---|---|---|---|
+| CPU | always (v1.0) | 100% | 4.31 | (reference) |
+| CPU | **auto (default)** | **14%** | **2.10** | **100/100** |
+| CPU | never | 0% | 2.28 | 100/100 |
+| GPU | always (v1.0) | 100% | 0.214 | (reference) |
+| GPU | **auto (default)** | **17%** | **0.140** | **all** |
+| GPU | never | 0% | 0.122 | 98.7% |
+
+- **`auto` gave the same labels as `always` on every photo, on both devices,** at about half the CPU
+  time and two thirds of the GPU time. `never` changed 1.3% of labels on the GPU, and lowered the
+  competition score by 0.005.
+- On the CPU, `never` came out slower than `auto`. That is run-to-run noise, about 10%, and the
+  two are within it.
+- **On the shipped model's own training photos,** `auto` mirrored 10% of 4,880 deer on the GPU and
+  gave the same labels as `always` on all of them. It took 0.15 vs 0.24 s per deer. On the CPU, it
+  took 2.46 vs 4.73 s per deer over 100 photos, with the same labels.
