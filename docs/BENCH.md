@@ -186,3 +186,21 @@ The GPU run covered all of those photos, and the CPU run the first 100 of them.
 - **On the shipped model's own training photos,** `auto` mirrored 10% of 4,880 deer on the GPU and
   gave the same labels as `always` on all of them. It took 0.15 vs 0.24 s per deer. On the CPU, it
   took 2.46 vs 4.73 s per deer over 100 photos, with the same labels.
+
+### No box: the detector finds the deer (v1.1), 2026-11-16
+
+Same photos and settings as the table above, with `--mirror auto`, but with the box columns removed
+from the CSV, so MegaDetector v6 finds each deer before it is classified.
+
+| device | box | s per deer | labels same as with the CSV box |
+|---|---|---|---|
+| CPU | CSV | 2.10 | (reference) |
+| CPU | **detector** | **2.73** | 98/100 |
+| GPU | CSV | 0.140 | (reference) |
+| GPU | **detector** | **0.228** | 98.9% |
+
+- **Finding the box costs about 0.6 s per deer on the CPU and 0.09 s on the GPU,** including loading
+  the detector once. That is more than the v1.0 table's +0.24 s and +0.04 s, which were measured on
+  different rows (the shipped model's training photos). These newer numbers are the ones to plan on.
+- **The competition score is unchanged:** detector boxes scored the same as the CSV boxes, within
+  0.0001.
