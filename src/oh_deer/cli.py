@@ -14,6 +14,9 @@ from oh_deer import __version__, bench
 from oh_deer.data import load_locations
 
 DEFAULT_DETECTOR = "models/mdv6_rtdetr_c"
+MODELS_HINT = ("The models are not in git: download kaggle-oh-deer-models.zip from "
+               "https://github.com/claycrowell/kaggle-oh-deer/releases/latest and unzip it in the repo folder, "
+               "so that models/ sits next to predict.py.")
 
 
 def _positive_int(text: str) -> int:
@@ -96,7 +99,10 @@ def _predict(args: argparse.Namespace) -> int:
     need_detector = not args.no_detector and any(_box(r) is None for r in rows)
     if need_detector and not Path(args.detector).exists():
         raise ValueError(f"some rows have no box and there is no detector at {args.detector}; "
-                         "pass --detector, or --no-detector to classify those rows as a full frame")
+                         "pass --detector, or --no-detector to classify those rows as a full frame. "
+                         + MODELS_HINT)
+    if not Path(args.model).exists():
+        raise ValueError(f"no classifier at {args.model}. {MODELS_HINT}")
     classifier = OnnxClassifier(Path(args.model), device=args.device, mirror=args.mirror)
     if note := device_note(classifier.manifest, classifier.providers):
         print(f"oh-deer predict: {note}", file=sys.stderr)

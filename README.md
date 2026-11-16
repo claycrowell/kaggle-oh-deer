@@ -22,11 +22,16 @@ locked environment in `.venv`, without touching your system Python.
 
 ```bash
 git clone https://github.com/claycrowell/kaggle-oh-deer && cd kaggle-oh-deer
-# Download kaggle-oh-deer-models.zip from the latest GitHub release and unzip it here. That gives:
-#   models/dinov2_l448/     classifier (model.json, ONNX graph, bias.json)
-#   models/mdv6_rtdetr_c/   deer detector (detector.json, ONNX graph)
+# The models (1.2 GB) are in the latest GitHub release, not in git. Download and unzip them here:
+curl -LO https://github.com/claycrowell/kaggle-oh-deer/releases/latest/download/kaggle-oh-deer-models.zip
+unzip kaggle-oh-deer-models.zip
+#   -> models/dinov2_l448/     classifier (model.json, ONNX graph, bias.json)
+#   -> models/mdv6_rtdetr_c/   deer detector (detector.json, ONNX graph)
 uv run predict.py path/to/images -o predictions.csv
 ```
+
+On Windows, use `tar -xf kaggle-oh-deer-models.zip` instead of `unzip`. Unzip from the repo folder:
+double-clicking the zip in a file browser usually extracts it into your Downloads folder instead.
 
 That's all: the detector finds each deer and the classifier labels it.
 

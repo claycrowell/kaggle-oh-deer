@@ -16,7 +16,8 @@ def test_predict_without_boxes_needs_a_detector(tmp_path, capsys):
 
     Image.new("RGB", (32, 24)).save(tmp_path / "a.jpg")
     assert main(["predict", str(tmp_path), "--detector", str(tmp_path / "nope")]) == 1
-    assert "no detector at" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "no detector at" in err and "kaggle-oh-deer-models.zip" in err
     assert main(["predict", str(tmp_path), "--no-detector"]) == 1
     assert "--no-detector needs --csv" in capsys.readouterr().err
 
@@ -27,7 +28,8 @@ def test_predict_with_boxes_never_loads_the_detector(tmp_path, capsys):
     assert main(["predict", str(tmp_path), "--csv", str(rows), "--detector", str(tmp_path / "nope"),
                  "--model", str(tmp_path / "no-model")]) == 1
     err = capsys.readouterr().err
-    assert "no detector" not in err and "no-model" in err
+    assert "no detector" not in err and "no classifier at" in err and "no-model" in err
+    assert "releases/latest" in err
 
 
 def test_predict_rejects_detector_with_no_detector(tmp_path, capsys):
