@@ -86,7 +86,11 @@ def _find(path: str) -> Path:
 
 def _predict(args: argparse.Namespace) -> int:
     from oh_deer.onnx_model import OnnxClassifier
-    from oh_deer.predict import _box, predict_rows, read_rows, rows_from_folder, summary, write_predictions
+    import time
+
+    from oh_deer.predict import Progress, _box, predict_rows, read_rows, report, rows_from_folder, write_predictions
+
+    started = time.perf_counter()
 
     if args.no_detector and args.detector:
         raise ValueError("--detector and --no-detector contradict each other; pass one")
@@ -112,12 +116,19 @@ def _predict(args: argparse.Namespace) -> int:
 
         detector = OnnxDetector(Path(args.detector), device=args.device)
     locations = load_locations(Path(args.locations)) if args.locations else None
-    out = predict_rows(classifier, Path(args.images), rows, with_extras=not args.no_extras,
-                       locations=locations, batch_size=args.batch_size, detector=detector)
+    device = "GPU" if any("CUDA" in p for p in classifier.providers) else "CPU"
+    what = f"{len(rows)} deer listed in {args.csv}" if args.csv else f"{len(rows)} images in {args.images}"
+    print(f"Labeling {what} on the {device}...", file=sys.stderr)
+    progress = Progress(len(rows), unit="deer" if args.csv else "images")
+    try:
+        out = predict_rows(classifier, Path(args.images), rows, with_extras=not args.no_extras,
+                           locations=locations, batch_size=args.batch_size, detector=detector,
+                           progress=progress, row_numbers=bool(args.csv))
+    finally:
+        progress.close()
     write_predictions(Path(args.output), out)
-    print(f"{summary(out)} -> {args.output}")
-    if classifier.mirror == "auto" and classifier.n_crops:
-        print(f"mirrored pass on {classifier.n_mirrored} of {classifier.n_crops} deer (--mirror auto)")
+    mirrored = (classifier.n_mirrored, classifier.n_crops) if classifier.mirror == "auto" else None
+    print(report(out, args.output, time.perf_counter() - started, mirrored))
     return 0
 
 

@@ -115,8 +115,35 @@ def exif_month(image: Image.Image) -> int | None:
     return when.month if when is not None else None
 
 
-def _warn(index: int, name: str, message: str) -> None:
-    print(f"oh-deer predict: row {index + 2} ({name}): {message}", file=sys.stderr)
+def _warn(index: int | None, name: str, message: str) -> None:
+    """One line on stderr per problem row: ``row N (file)`` for CSV input (N is the CSV line), else the file."""
+    where = name if index is None else f"row {index + 2} ({name})"
+    print(f"{CLEAR_LINE}note: {where}: {message}", file=sys.stderr)
+
+
+# Wipes a progress line (see :class:`Progress`) before a note is printed over it.
+CLEAR_LINE = ""
+
+
+class Progress:
+    """A one-line ``N of M deer done`` counter on stderr, redrawn in place; silent when stderr
+    isn't a terminal (logs and pipes stay clean)."""
+
+    def __init__(self, total: int, stream=None, live: bool | None = None, unit: str = "deer"):
+        global CLEAR_LINE
+        self.total, self.stream, self.unit = total, stream or sys.stderr, unit
+        self.live = self.stream.isatty() if live is None else live
+        CLEAR_LINE = "\r" + " " * 48 + "\r" if self.live else ""
+
+    def __call__(self, done: int) -> None:
+        if self.live:
+            print(f"\r  {done} of {self.total} {self.unit} done", end="", file=self.stream, flush=True)
+
+    def close(self) -> None:
+        global CLEAR_LINE
+        if self.live:
+            print(CLEAR_LINE, end="", file=self.stream, flush=True)
+        CLEAR_LINE = ""
 
 
 def _load(images_dir: Path, name: str, row: Mapping[str, str], n_boxes: int, with_extras: bool,
@@ -162,7 +189,8 @@ def _load(images_dir: Path, name: str, row: Mapping[str, str], n_boxes: int, wit
 
 
 def predict_rows(classifier, images_dir: Path, rows: Sequence[Mapping[str, str]], *, with_extras: bool = True,
-                 locations: Mapping[int, Mapping] | None = None, batch_size: int = 8, detector=None) -> list[dict]:
+                 locations: Mapping[int, Mapping] | None = None, batch_size: int = 8, detector=None,
+                 progress=None, row_numbers: bool = True) -> list[dict]:
     """Label every row. Rows keep their order; input columns pass through, predictions are appended.
 
     A row with no usable box gets a box from ``detector``, written into its ``bbox_*`` columns with
@@ -172,7 +200,9 @@ def predict_rows(classifier, images_dir: Path, rows: Sequence[Mapping[str, str]]
 
     One bad row never stops the run. ``status`` is ``ok``; ``full_frame`` when the row has no box and
     none was detected (the whole image is classified instead); or ``error`` when the image can't be
-    read, which gets :data:`FALLBACK_LABELS`. ``note`` says why, and each case is logged to stderr.
+    read, which gets :data:`FALLBACK_LABELS`. ``note`` says why, and each case is logged to stderr
+    (as ``row N (file)`` with ``row_numbers``, else by file name). ``progress``, if given, is called with
+    the number of rows finished so far.
     """
     if batch_size < 1:
         raise ValueError(f"batch_size must be at least 1, got {batch_size}")
@@ -188,7 +218,16 @@ def predict_rows(classifier, images_dir: Path, rows: Sequence[Mapping[str, str]]
     out: list[dict] = []
     crops, months, pending = [], [], []
     cache: dict[str, tuple[Image.Image, int | None, dict | None, str] | Exception] = {}
+    finished = 0
+
+    def done(n: int) -> None:
+        nonlocal finished
+        finished += n
+        if progress is not None:
+            progress(finished)
+
     for i, row in enumerate(rows):
+        where = i if row_numbers else None
         name = row["filename"]
         if name not in cache:
             cache.clear()  # rows are usually grouped by image; keep one decoded image in memory
@@ -216,7 +255,7 @@ def predict_rows(classifier, images_dir: Path, rows: Sequence[Mapping[str, str]]
             elif box is None:
                 why = ("box missing or empty" if candidates is None
                        else "no deer detected" if k == 0 else "more boxless rows than detected deer")
-                _warn(i, name, f"{why}, classifying the whole image")
+                _warn(where, name, f"{why}, classifying the whole image")
                 box, status, note = FULL_FRAME, "full_frame", "; ".join(filter(None, [why, note]))
                 found["box_source"] = "full_frame"
             try:
@@ -224,10 +263,11 @@ def predict_rows(classifier, images_dir: Path, rows: Sequence[Mapping[str, str]]
             except Exception as e:
                 note = f"crop failed: {e}"
         if crop is None:
-            _warn(i, name, f"{note}; fallback labels")
+            _warn(where, name, f"{note}; fallback labels")
             antler, age = FALLBACK_LABELS
             out.append({**row, "antler_status": antler, "age_status": age, "status": "error", "note": note,
                         "month_used": csv_month, "month_source": "csv" if csv_month else "none"})
+            done(1)
             continue
         crops.append(crop)
         month, source = (csv_month, "csv") if csv_month else (month_exif, "exif") if month_exif else (None, "none")
@@ -237,21 +277,23 @@ def predict_rows(classifier, images_dir: Path, rows: Sequence[Mapping[str, str]]
         out.append(rec)
         pending.append(rec)
         if len(crops) >= batch_size * 8:
-            _flush(classifier, crops, months, pending, batch_size)
-    _flush(classifier, crops, months, pending, batch_size)
+            _flush(classifier, crops, months, pending, batch_size, done)
+    _flush(classifier, crops, months, pending, batch_size, done)
     return out
 
 
-def _flush(classifier, crops: list, months: list, pending: list[dict], batch_size: int) -> None:
-    """Classify the pending crops and fill in their rows."""
-    if not crops:
-        return
-    proba = classifier.predict_proba(crops, batch_size=batch_size, months=months)
-    labels = classifier.labels(proba, months)
-    for rec, p, (antler, age) in zip(pending, proba, labels, strict=True):
-        rec["antler_status"], rec["age_status"] = antler, age
-        for c, v in zip(CLASSES, p):
-            rec[f"p_{c}"] = round(float(v), 5)
+def _flush(classifier, crops: list, months: list, pending: list[dict], batch_size: int, done=None) -> None:
+    """Classify the pending crops a batch at a time, fill in their rows, and report each batch to ``done``."""
+    for start in range(0, len(crops), batch_size):
+        chunk, chunk_months = crops[start:start + batch_size], months[start:start + batch_size]
+        proba = classifier.predict_proba(chunk, batch_size=batch_size, months=chunk_months)
+        labels = classifier.labels(proba, chunk_months)
+        for rec, p, (antler, age) in zip(pending[start:start + batch_size], proba, labels, strict=True):
+            rec["antler_status"], rec["age_status"] = antler, age
+            for c, v in zip(CLASSES, p):
+                rec[f"p_{c}"] = round(float(v), 5)
+        if done is not None:
+            done(len(chunk))
     crops.clear()
     months.clear()
     pending.clear()
@@ -267,8 +309,48 @@ def write_predictions(path: Path, rows: Sequence[Mapping]) -> None:
         w.writerows(rows)
 
 
-def summary(rows: Sequence[Mapping]) -> str:
-    pairs = Counter(f"{r['antler_status']}/{r['age_status']}" for r in rows)
-    sources = Counter(r["month_source"] for r in rows)
-    boxes = Counter(r.get("box_source", "none") for r in rows)
-    return f"{len(rows)} rows  {dict(pairs)}  month from {dict(sources)}  boxes from {dict(boxes)}"
+LABEL_NAMES = {("ANTLERED", "ADULT"): "antlered adult", ("ANTLERLESS", "ADULT"): "antlerless adult",
+               ("ANTLERLESS", "YOUNG"): "young", ("ANTLERED", "YOUNG"): "antlered young"}
+
+
+def _duration(seconds: float) -> str:
+    m, s = divmod(round(seconds), 60)
+    return f"{m} min {s} s" if m else f"{seconds:.1f} s"
+
+
+def report(rows: Sequence[Mapping], output: Path | str, seconds: float | None = None,
+           mirrored: tuple[int, int] | None = None) -> str:
+    """The end-of-run summary ``predict`` prints: counts per label, where boxes and months came from,
+    and any problem rows (details are in the CSV's ``status``/``note`` columns)."""
+    ok = [r for r in rows if r.get("status") != "error"]
+    n, images = len(ok), len({r["filename"] for r in rows})
+    head = f"Labeled {n} deer in {images} image{'s' * (images != 1)}"
+    if seconds is not None:
+        head += f" in {_duration(seconds)}" + (f" ({seconds / n:.1f} s per deer)" if n else "")
+    lines = [f"{head}. Results: {output}", ""]
+    labels = Counter((r["antler_status"], r["age_status"]) for r in ok)
+    width = max([len(v) for v in LABEL_NAMES.values()])
+    for key, name in LABEL_NAMES.items():
+        if labels[key] or key != ("ANTLERED", "YOUNG"):
+            lines.append(f"  {name:<{width}}  {labels[key]:>5}")
+    lines.append("")
+
+    def parts(counts: Counter, names: Mapping[str, str]) -> str:
+        return ", ".join(f"{counts[k]} {v}" for k, v in names.items() if counts[k])
+
+    boxes = Counter(r.get("box_source", "none") for r in ok)
+    lines.append("  Deer boxes:   " + parts(boxes, {"csv": "from your CSV", "detector": "found by the detector",
+                                                      "full_frame": "with no deer found (whole image used)"}))
+    months = Counter(r.get("month_source", "none") for r in ok)
+    lines.append("  Month:        " + parts(months, {"csv": "from your CSV", "exif": "from the photo timestamp",
+                                                      "none": "unknown (no season adjustment)"}))
+    if mirrored is not None and mirrored[1]:
+        lines.append(f"  Close calls:  {mirrored[0]} of {mirrored[1]} deer got a second, mirrored look")
+    errors = sum(r.get("status") == "error" for r in rows)
+    full = boxes["full_frame"]
+    problems = [f"{errors} image{'s' * (errors != 1)} could not be read (given default labels)"] if errors else []
+    if full:
+        problems.append(f"{full} with no deer detected")
+    lines.append("  Problems:     " + ("; ".join(problems) + ". See the status and note columns."
+                                       if problems else "none"))
+    return "\n".join(lines)

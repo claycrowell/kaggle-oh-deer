@@ -276,3 +276,28 @@ def test_failed_detector_leaves_no_made_up_count(tmp_path, capsys):
     out = P.predict_rows(FakeClassifier(), tmp_path, [{"filename": "a.jpg"}], detector=FakeDetector(fail=True))
     assert out[0]["status"] == "full_frame" and "detector failed: CUDA out of memory" in out[0]["note"]
     assert (out[0]["deer_count"], out[0]["count_source"]) == (None, "none")
+
+
+def test_progress_counts_every_row_and_report_reads_plainly(tmp_path, capsys):
+    _image(tmp_path / "a.jpg", seed=6)
+    rows = [_row("a.jpg"), _row("missing.jpg"), _row("a.jpg", box=("0.1", "0.1", "0", "0.2"))]
+    seen = []
+    out = P.predict_rows(FakeClassifier(), tmp_path, rows, batch_size=1, progress=seen.append, row_numbers=False)
+    assert seen[-1] == len(rows) and seen == sorted(seen)
+    err = capsys.readouterr().err
+    assert "note: missing.jpg: image unreadable" in err and "row " not in err
+    text = P.report(out, "out.csv", seconds=6.0, mirrored=(1, 2))
+    assert text.startswith("Labeled 2 deer in 2 images in 6.0 s (3.0 s per deer). Results: out.csv")
+    assert "1 from your CSV" in text and "1 with no deer found (whole image used)" in text
+    assert "1 of 2 deer got a second, mirrored look" in text
+    assert "1 image could not be read" in text and "1 with no deer detected" in text
+    assert "unknown" not in text  # the unreadable image's month isn't counted
+
+
+def test_report_without_problems():
+    rows = [{"filename": "a.jpg", "antler_status": "ANTLERED", "age_status": "ADULT", "status": "ok",
+             "box_source": "detector", "month_source": "exif"}]
+    text = P.report(rows, "o.csv")
+    assert "Labeled 1 deer in 1 image. Results: o.csv" in text
+    assert "1 found by the detector" in text and "1 from the photo timestamp" in text
+    assert text.rstrip().endswith("Problems:     none")
