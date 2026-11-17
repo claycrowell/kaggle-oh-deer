@@ -142,7 +142,8 @@ def test_bad_rows_never_stop_the_run(tmp_path, capsys):
     for r in out[1:3]:
         assert (r["antler_status"], r["age_status"]) == P.FALLBACK_LABELS and "p_young" not in r
     err = capsys.readouterr().err
-    assert "row 3 (missing.jpg): image unreadable" in err and "row 5 (a.jpg)" in err
+    assert "row 3 (missing.jpg): image unreadable" in err and "row 4 (broken.jpg)" in err
+    assert "row 5 (a.jpg)" not in err  # full-frame rows are counted in the report, not logged one by one
 
 
 def test_unordered_rows_keep_their_own_probabilities(tmp_path):
@@ -232,7 +233,7 @@ def test_no_detection_classifies_the_whole_frame(tmp_path, capsys):
     _image(tmp_path / "a.jpg")
     out = P.predict_rows(FakeClassifier(), tmp_path, [{"filename": "a.jpg"}], detector=FakeDetector(box=None))
     assert out[0]["status"] == "full_frame" and out[0]["box_source"] == "full_frame"
-    assert "no deer detected" in out[0]["note"] and "no deer detected" in capsys.readouterr().err
+    assert "no deer detected" in out[0]["note"] and "no deer detected" not in capsys.readouterr().err
 
 
 def test_deer_count_comes_from_detections_when_no_row_has_a_box(tmp_path):

@@ -200,8 +200,9 @@ def predict_rows(classifier, images_dir: Path, rows: Sequence[Mapping[str, str]]
 
     One bad row never stops the run. ``status`` is ``ok``; ``full_frame`` when the row has no box and
     none was detected (the whole image is classified instead); or ``error`` when the image can't be
-    read, which gets :data:`FALLBACK_LABELS`. ``note`` says why, and each case is logged to stderr
-    (as ``row N (file)`` with ``row_numbers``, else by file name). ``progress``, if given, is called with
+    read, which gets :data:`FALLBACK_LABELS`. ``note`` says why. Only errors are also logged to stderr
+    (as ``row N (file)`` with ``row_numbers``, else by file name); full-frame rows are counted in
+    :func:`report` instead, since a folder can have many empty frames. ``progress``, if given, is called with
     the number of rows finished so far.
     """
     if batch_size < 1:
@@ -255,7 +256,6 @@ def predict_rows(classifier, images_dir: Path, rows: Sequence[Mapping[str, str]]
             elif box is None:
                 why = ("box missing or empty" if candidates is None
                        else "no deer detected" if k == 0 else "more boxless rows than detected deer")
-                _warn(where, name, f"{why}, classifying the whole image")
                 box, status, note = FULL_FRAME, "full_frame", "; ".join(filter(None, [why, note]))
                 found["box_source"] = "full_frame"
             try:
