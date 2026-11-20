@@ -204,3 +204,19 @@ from the CSV, so MegaDetector v6 finds each deer before it is classified.
   different rows (the shipped model's training photos). These newer numbers are the ones to plan on.
 - **The competition score is unchanged:** detector boxes scored the same as the CSV boxes, within
   0.0001.
+
+### macOS on Apple Silicon (v1.1), 2026-11-20
+
+A MacBook Air (13-inch, Apple M5, 24 GB, macOS Tahoe 26.7.3) ran `uv run predict.py <folder>` on the
+CPU with the stock locked environment. The 61 photos came from the owner's own trail camera, not
+from the competition. There was no CSV, so the detector found every deer.
+
+| machine | photos | deer mirrored (`auto`) | s per deer |
+|---|---|---|---|
+| MacBook Air, M5 (CPU) | 61, own camera | 67% | **1.3** |
+| Ryzen 9 3900X (CPU), table above | 100, competition | 12% | 2.73 |
+
+- **The laptop was about twice as fast as the desktop CPU,** even though it mirrored far more deer.
+  On competition photos, where far fewer deer get the mirrored pass, it should be faster still.
+- **The high mirror rate is about the photos, not the Mac.** On a camera the model wasn't trained
+  on, more calls are close, so more deer get the second pass.
