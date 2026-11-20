@@ -209,7 +209,7 @@ from the CSV, so MegaDetector v6 finds each deer before it is classified.
 
 A MacBook Air (13-inch, Apple M5, 24 GB, macOS Tahoe 26.7.3) ran `uv run predict.py <folder>` on the
 CPU with the stock locked environment. The 61 photos came from the owner's own trail camera, not
-from the competition. There was no CSV, so the detector found every deer.
+from the competition. There was no CSV, so every box came from the detector.
 
 | machine | photos | deer mirrored (`auto`) | s per deer |
 |---|---|---|---|
