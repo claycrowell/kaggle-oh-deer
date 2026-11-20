@@ -29,8 +29,11 @@ given box:
   queries). `predict` then needs only onnxruntime: no torch and no PytorchWildlife, which pulls in AGPL
   code.
 - Preprocessing: a bilinear resize of the whole frame to 640x640, scaled to [0, 1].
-- **Selection:** the top-scoring `animal` box with score ≥ 0.1, clipped to the frame. With no such
-  box, the row is classified as a full frame and flagged. If several rows of one image have no box,
+- **Selection:** the top-scoring `animal` box with score ≥ 0.5 (`--min-score`), clipped to the frame.
+  With no such box, the row is classified as a full frame and flagged (`status` = `full_frame`).
+  Every one of the 4,880 training images has an animal box at 0.5 or more, so the default loses none
+  of them. On a real camera, empty frames (wind, vehicles, people) usually score lower. Lower it to
+  catch distant or half-hidden deer, at the cost of more false boxes. If several rows of one image have no box,
   they take distinct deer in score order. Deer the CSV already boxes are skipped.
 - **Deer count:** the animal boxes with score ≥ 0.5, after overlap suppression (IoU 0.5), and at
   least 1 when a box was used. It is used when none of the image's rows has its own box.

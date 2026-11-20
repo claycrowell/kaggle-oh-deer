@@ -26,6 +26,13 @@ def test_select_clips_to_the_frame_and_drops_weak_or_empty_boxes():
     assert len(d.dets) == 1
 
 
+def test_select_min_score_is_adjustable():
+    args = ([ANIMAL, ANIMAL], [[0, 0, 10, 10], [20, 20, 40, 40]], [0.3, 0.6], 100, 100)
+    assert [d[4] for d in select(*args).dets] == pytest.approx([0.6])  # default 0.5
+    assert [d[4] for d in select(*args, min_score=0.2).dets] == pytest.approx([0.6, 0.3])
+    assert select(*args, min_score=0.7).box is None
+
+
 def test_select_with_nothing_found():
     d = select([ANIMAL], [[0, 0, 10, 10]], [0.01], 100, 100)
     assert d.box is None and d.score == 0.0 and d.dets == []

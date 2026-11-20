@@ -32,6 +32,15 @@ def test_predict_with_boxes_never_loads_the_detector(tmp_path, capsys):
     assert "releases/latest" in err
 
 
+def test_min_score_must_be_a_fraction(capsys):
+    from oh_deer.cli import build_parser
+
+    assert build_parser().parse_args(["predict", "x", "--min-score", "0.3"]).min_score == 0.3
+    for bad in ("0", "1.5", "-0.2"):
+        with pytest.raises(SystemExit):
+            build_parser().parse_args(["predict", "x", "--min-score", bad])
+
+
 def test_predict_rejects_detector_with_no_detector(tmp_path, capsys):
     assert main(["predict", str(tmp_path), "--detector", "d", "--no-detector", "--csv", "x.csv"]) == 1
     assert "contradict" in capsys.readouterr().err

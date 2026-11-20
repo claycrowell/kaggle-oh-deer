@@ -21,13 +21,16 @@ from PIL import Image
 from oh_deer.onnx_model import preload_cuda, providers_for, sha256
 
 ANIMAL = 0
-MIN_SCORE = 0.1  # below this, no deer box (docs/DETECTOR.md ran MDv6 at 0.1)
+# Default for ``predict --min-score``: below this, a box is not a deer. Every one of the 4,880 training
+# images has an animal box at 0.5 or more (docs/EXTRAS.md, deer count), so the default costs them nothing
+# while empty frames (wind, vehicles, people) score lower on real cameras.
+MIN_SCORE = 0.5
 
 
 @dataclass
 class Detection:
     """The top animal box (normalized ``xywh``, the training CSV's ``bbox_*`` order) and its score,
-    plus every animal box at or above :data:`MIN_SCORE` as ``[x0, y0, x1, y1, score, class]`` in pixels,
+    plus every animal box at or above the minimum score (default :data:`MIN_SCORE`) as ``[x0, y0, x1, y1, score, class]`` in pixels,
     the input to :func:`oh_deer.extras.count_deer`. ``box`` is None when there is no such box."""
 
     box: tuple[float, float, float, float] | None
@@ -35,12 +38,12 @@ class Detection:
     dets: list[list[float]] = field(default_factory=list)
 
 
-def select(labels, boxes, scores, width: int, height: int) -> Detection:
+def select(labels, boxes, scores, width: int, height: int, min_score: float = MIN_SCORE) -> Detection:
     """One image's raw detections (``labels``, ``boxes`` xyxy px, ``scores``) to a :class:`Detection`.
-    Boxes are clipped to the frame; empty ones are dropped."""
+    Animal boxes under ``min_score`` are dropped; the rest are clipped to the frame, and empty ones dropped."""
     dets = []
     for lab, b, s in zip(labels, boxes, scores):
-        if int(lab) != ANIMAL or float(s) < MIN_SCORE:
+        if int(lab) != ANIMAL or float(s) < min_score:
             continue
         x0, y0 = min(max(float(b[0]), 0.0), width), min(max(float(b[1]), 0.0), height)
         x1, y1 = min(max(float(b[2]), 0.0), width), min(max(float(b[3]), 0.0), height)
@@ -83,9 +86,11 @@ def distinct_boxes(detection: Detection, width: int, height: int,
 
 class OnnxDetector:
     """Load ``detector.json`` (or its folder). ``device="cuda"`` falls back to the CPU if the CUDA
-    provider can't load. With ``verify`` (the default) the graph must match its manifest sha256."""
+    provider can't load. With ``verify`` (the default) the graph must match its manifest sha256.
+    ``min_score`` is the lowest score an animal box needs to count as a deer."""
 
-    def __init__(self, path: Path | str, device: str = "cpu", threads: int | None = None, verify: bool = True):
+    def __init__(self, path: Path | str, device: str = "cpu", threads: int | None = None, verify: bool = True,
+                 min_score: float = MIN_SCORE):
         import onnxruntime as ort
 
         path = Path(path)
@@ -95,6 +100,9 @@ class OnnxDetector:
         graph = self.root / self.manifest["onnx"]
         if verify and sha256(graph) != self.manifest["sha256"]:
             raise ValueError(f"{graph}: sha256 does not match {manifest}")
+        if not 0.0 < min_score <= 1.0:
+            raise ValueError(f"min_score must be in (0, 1], got {min_score}")
+        self.min_score = float(min_score)
         self.size = int(self.manifest["input"]["size"])
         if device in ("cuda", "gpu"):
             preload_cuda()
@@ -120,5 +128,5 @@ class OnnxDetector:
         x = np.stack([self.preprocess(im) for im in images])
         sizes = np.asarray([[im.width, im.height] for im in images], dtype=np.int64)
         labels, boxes, scores = self.session.run(None, {"images": x, "orig_sizes": sizes})
-        return [select(lab, box, sc, im.width, im.height)
+        return [select(lab, box, sc, im.width, im.height, self.min_score)
                 for lab, box, sc, im in zip(labels, boxes, scores, images)]

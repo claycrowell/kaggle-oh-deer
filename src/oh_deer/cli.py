@@ -26,6 +26,13 @@ def _positive_int(text: str) -> int:
     return value
 
 
+def _score(text: str) -> float:
+    value = float(text)
+    if not 0.0 < value <= 1.0:
+        raise argparse.ArgumentTypeError(f"must be between 0 and 1, got {value}")
+    return value
+
+
 def build_parser(extension=None) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="oh-deer",
@@ -44,6 +51,9 @@ def build_parser(extension=None) -> argparse.ArgumentParser:
                          help="Detector folder from scripts/export_mdv6.py (MegaDetector v6), default "
                               f"{DEFAULT_DETECTOR}. It finds the box for rows that have none, and loads only "
                               "when a row needs it.")
+    predict.add_argument("--min-score", type=_score, default=None, metavar="S",
+                         help="Lowest detector score (0-1) that counts as a deer, default 0.5. Images whose best "
+                              "box scores lower are classified as a full frame and flagged in the status column.")
     predict.add_argument("--no-detector", action="store_true",
                          help="Never run the detector: rows without a box are classified as a full frame.")
     predict.add_argument("--model", default="models/dinov2_l448",
@@ -114,7 +124,8 @@ def _predict(args: argparse.Namespace) -> int:
     if need_detector:
         from oh_deer.detect import OnnxDetector
 
-        detector = OnnxDetector(Path(args.detector), device=args.device)
+        kwargs = {} if args.min_score is None else {"min_score": args.min_score}
+        detector = OnnxDetector(Path(args.detector), device=args.device, **kwargs)
     locations = load_locations(Path(args.locations)) if args.locations else None
     device = "GPU" if any("CUDA" in p for p in classifier.providers) else "CPU"
     what = f"{len(rows)} deer listed in {args.csv}" if args.csv else f"{len(rows)} images in {args.images}"

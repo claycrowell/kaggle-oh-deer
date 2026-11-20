@@ -176,9 +176,9 @@ class FakeDetector:
     """Stands in for OnnxDetector's model: fixed raw animal boxes (normalized xywh, score) per image,
     turned into a Detection by the real :func:`oh_deer.detect.select`. ``fail`` makes it raise."""
 
-    def __init__(self, box=(0.1, 0.2, 0.3, 0.4), score=0.9, second=False, deer=None, fail=False):
+    def __init__(self, box=(0.1, 0.2, 0.3, 0.4), score=0.9, second=False, deer=None, fail=False, min_score=0.5):
         self.deer = deer if deer is not None else ([] if box is None else [(box, score)] + ([SECOND_DEER] if second else []))
-        self.fail, self.calls = fail, []
+        self.fail, self.calls, self.min_score = fail, [], min_score
 
     def detect(self, images):
         from oh_deer.detect import select
@@ -190,7 +190,7 @@ class FakeDetector:
             self.calls.append(im.size)
             w, h = im.size
             boxes = [[x * w, y * h, (x + bw) * w, (y + bh) * h] for (x, y, bw, bh), _ in self.deer]
-            out.append(select([0] * len(self.deer), boxes, [sc for _, sc in self.deer], w, h))
+            out.append(select([0] * len(self.deer), boxes, [sc for _, sc in self.deer], w, h, self.min_score))
         return out
 
 
@@ -267,9 +267,17 @@ def test_detector_skips_deer_the_csv_already_boxes(tmp_path):
 
 def test_weak_detection_still_counts_one_deer(tmp_path):
     _image(tmp_path / "a.jpg")
-    out = P.predict_rows(FakeClassifier(), tmp_path, [{"filename": "a.jpg"}], detector=FakeDetector(score=0.3))
+    out = P.predict_rows(FakeClassifier(), tmp_path, [{"filename": "a.jpg"}],
+                         detector=FakeDetector(score=0.3, min_score=0.2))
     assert out[0]["box_source"] == "detector" and out[0]["det_score"] == 0.3
     assert (out[0]["deer_count"], out[0]["count_source"]) == (1, "detector")
+
+
+def test_detection_under_the_default_min_score_is_no_deer(tmp_path):
+    _image(tmp_path / "a.jpg")
+    out = P.predict_rows(FakeClassifier(), tmp_path, [{"filename": "a.jpg"}], detector=FakeDetector(score=0.3))
+    assert out[0]["status"] == "full_frame" and out[0]["box_source"] == "full_frame"
+    assert "no deer detected" in out[0]["note"] and out[0]["deer_count"] == 0
 
 
 def test_failed_detector_leaves_no_made_up_count(tmp_path, capsys):
@@ -288,7 +296,7 @@ def test_progress_counts_every_row_and_report_reads_plainly(tmp_path, capsys):
     err = capsys.readouterr().err
     assert "note: missing.jpg: image unreadable" in err and "row " not in err
     text = P.report(out, "out.csv", seconds=6.0, mirrored=(1, 2))
-    assert text.startswith("Labeled 2 deer in 2 images in 6.0 s (3.0 s per deer). Results: out.csv")
+    assert text.startswith("Labeled 1 deer in 2 images in 6.0 s (2.0 s per row). Results: out.csv")
     assert "1 from your CSV" in text and "1 with no deer found (whole image used)" in text
     assert "1 of 2 deer got a second, mirrored look" in text
     assert "1 image could not be read" in text and "1 with no deer detected" in text

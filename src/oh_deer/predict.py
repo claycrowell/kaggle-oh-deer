@@ -323,12 +323,14 @@ def report(rows: Sequence[Mapping], output: Path | str, seconds: float | None = 
     """The end-of-run summary ``predict`` prints: counts per label, where boxes and months came from,
     and any problem rows (details are in the CSV's ``status``/``note`` columns)."""
     ok = [r for r in rows if r.get("status") != "error"]
-    n, images = len(ok), len({r["filename"] for r in rows})
-    head = f"Labeled {n} deer in {images} image{'s' * (images != 1)}"
-    if seconds is not None:
-        head += f" in {_duration(seconds)}" + (f" ({seconds / n:.1f} s per deer)" if n else "")
+    deer = [r for r in ok if r.get("status") != "full_frame"]  # full-frame rows are a whole-image guess
+    images = len({r["filename"] for r in rows})
+    head = f"Labeled {len(deer)} deer in {images} image{'s' * (images != 1)}"
+    if seconds is not None and rows:
+        unit = "image" if images == len(rows) else "row"
+        head += f" in {_duration(seconds)} ({seconds / len(rows):.1f} s per {unit})"
     lines = [f"{head}. Results: {output}", ""]
-    labels = Counter((r["antler_status"], r["age_status"]) for r in ok)
+    labels = Counter((r["antler_status"], r["age_status"]) for r in deer)
     width = max([len(v) for v in LABEL_NAMES.values()])
     for key, name in LABEL_NAMES.items():
         if labels[key] or key != ("ANTLERED", "YOUNG"):

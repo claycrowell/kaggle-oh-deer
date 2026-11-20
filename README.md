@@ -94,7 +94,8 @@ docker run --rm -v "$PWD/images:/data" oh-deer /data -o /data/predictions.csv
 ## How it works
 
 1. **Find the deer.** Use the box from the CSV, or MegaDetector v6 (RT-DETR-c, exported to ONNX) takes its
-   top animal box. See [docs/DETECTOR.md](docs/DETECTOR.md).
+   top animal box. A box needs a score of at least 0.5 (`--min-score`); an image with none is flagged as
+   having no deer. See [docs/DETECTOR.md](docs/DETECTOR.md).
 2. **Crop.** A padded square crop around the box, from the full-resolution frame.
 3. **Classify.** A fine-tuned DINOv2 ViT-L/14 at 448 px scores three classes: antlered adult,
    antlerless adult and young. When the call is close (about 1 deer in 6), the crop's mirror image is
