@@ -49,7 +49,10 @@ longitude, for the light prediction).
 
 ### Output
 
-The output keeps every input column and adds:
+`--submission submission.csv` also writes the competition's submission file: exactly `filename`,
+`antler_status` and `age_status`, one row per image.
+
+The main output keeps every input column and adds:
 
 | column | meaning |
 |---|---|

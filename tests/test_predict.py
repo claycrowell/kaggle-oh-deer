@@ -303,6 +303,16 @@ def test_progress_counts_every_row_and_report_reads_plainly(tmp_path, capsys):
     assert "unknown" not in text  # the unreadable image's month isn't counted
 
 
+def test_submission_has_exactly_the_competition_columns_one_row_per_image(tmp_path):
+    rows = [{"filename": "a.jpg", "antler_status": "ANTLERED", "age_status": "ADULT", "p_young": 0.1},
+            {"filename": "b.jpg", "antler_status": "ANTLERLESS", "age_status": "YOUNG", "status": "full_frame"},
+            {"filename": "a.jpg", "antler_status": "ANTLERLESS", "age_status": "ADULT"}]
+    out = tmp_path / "sub" / "submission.csv"
+    assert P.write_submission(out, rows) == 2
+    assert out.read_text(encoding="utf-8") == (
+        "filename,antler_status,age_status\na.jpg,ANTLERED,ADULT\nb.jpg,ANTLERLESS,YOUNG\n")
+
+
 def test_report_without_problems():
     rows = [{"filename": "a.jpg", "antler_status": "ANTLERED", "age_status": "ADULT", "status": "ok",
              "box_source": "detector", "month_source": "exif"}]

@@ -66,6 +66,9 @@ def build_parser(extension=None) -> argparse.ArgumentParser:
     predict.add_argument("--locations", help="Locations CSV (camera lat/lon for the light extra).")
     predict.add_argument("--no-extras", action="store_true", help="Skip the extra per-image predictions.")
     predict.add_argument("-o", "--output", default="predictions.csv", help="CSV file to write.")
+    predict.add_argument("--submission", metavar="CSV",
+                         help="Also write the competition's submission file (filename, antler_status, age_status; "
+                              "one row per image), e.g. submission.csv.")
 
     bench.add_arguments(
         sub.add_parser("bench", help="Time inference speed, memory and model size (see docs/BENCH.md).")
@@ -98,7 +101,8 @@ def _predict(args: argparse.Namespace) -> int:
     from oh_deer.onnx_model import OnnxClassifier
     import time
 
-    from oh_deer.predict import Progress, _box, predict_rows, read_rows, report, rows_from_folder, write_predictions
+    from oh_deer.predict import (Progress, _box, predict_rows, read_rows, report, rows_from_folder,
+                                 write_predictions, write_submission)
 
     started = time.perf_counter()
 
@@ -140,6 +144,9 @@ def _predict(args: argparse.Namespace) -> int:
     write_predictions(Path(args.output), out)
     mirrored = (classifier.n_mirrored, classifier.n_crops) if classifier.mirror == "auto" else None
     print(report(out, args.output, time.perf_counter() - started, mirrored))
+    if args.submission:
+        n = write_submission(Path(args.submission), out)
+        print(f"  Submission:   {n} rows -> {args.submission}")
     return 0
 
 

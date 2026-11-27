@@ -309,6 +309,23 @@ def write_predictions(path: Path, rows: Sequence[Mapping]) -> None:
         w.writerows(rows)
 
 
+SUBMISSION_COLUMNS = ("filename", "antler_status", "age_status")
+
+
+def write_submission(path: Path, rows: Sequence[Mapping]) -> int:
+    """The competition's ``submission.csv``: exactly ``filename,antler_status,age_status``, one row per image
+    (the first row of an image with several), in input order. Returns the number of rows written."""
+    seen: dict[str, Mapping] = {}
+    for r in rows:
+        seen.setdefault(r["filename"], r)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(SUBMISSION_COLUMNS)
+        w.writerows([r[c] for c in SUBMISSION_COLUMNS] for r in seen.values())
+    return len(seen)
+
+
 LABEL_NAMES = {("ANTLERED", "ADULT"): "antlered adult", ("ANTLERLESS", "ADULT"): "antlerless adult",
                ("ANTLERLESS", "YOUNG"): "young", ("ANTLERED", "YOUNG"): "antlered young"}
 
