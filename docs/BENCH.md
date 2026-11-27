@@ -180,7 +180,7 @@ The GPU run covered all of those photos, and the CPU run the first 100 of them.
 
 - **`auto` gave the same labels as `always` on every photo, on both devices,** at about half the CPU
   time and two thirds of the GPU time. `never` changed 1.3% of labels on the GPU, and lowered the
-  competition score by 0.005.
+  competition's macro F1 by 0.007.
 - On the CPU, `never` came out slower than `auto`. That is run-to-run noise, about 10%, and the
   two are within it.
 - **On the shipped model's own training photos,** `auto` mirrored 10% of 4,880 deer on the GPU and
@@ -203,7 +203,7 @@ from the CSV, so MegaDetector v6 finds each deer before it is classified.
   the detector once. That is more than the v1.0 table's +0.24 s and +0.04 s, which were measured on
   different rows (the shipped model's training photos). These newer numbers are the ones to plan on.
 - **The competition score is unchanged:** detector boxes scored the same as the CSV boxes, within
-  0.0001.
+  0.001 on the competition's macro F1.
 
 ### macOS on Apple Silicon (v1.1), 2026-11-20
 
