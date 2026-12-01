@@ -35,6 +35,21 @@ double-clicking the zip in a file browser usually extracts it into your Download
 
 That's all: the detector finds each deer and the classifier labels it.
 
+### Reproduce our competition submission
+
+With the competition data unzipped in `data/`:
+
+```bash
+uv run predict.py data/Snapshot_WI-Oh_Deer_Photos_Test/Deer \
+  --csv data/Snapshot_WI-Oh_Deer_test-v1u.csv \
+  --locations data/Snapshot_WI-Oh_Deer_locs-v2.csv \
+  -o test_predictions.csv --submission submission.csv
+```
+
+This writes `submission.csv` (`filename,antler_status,age_status`, one row per image). On a MacBook Air
+(M5) CPU it takes about 20 minutes for the 1,410 images. Add `--device cuda` after the GPU setup below for about
+3 minutes. Every machine we tried gave a byte-identical file.
+
 ### With a CSV
 
 ```bash
