@@ -68,10 +68,14 @@ A bad row never stops the run. It is flagged in `status`/`note` and logged to st
 ### GPU
 
 ```bash
+uv sync                                   # build the environment first (a fresh clone has none)
 uv pip uninstall onnxruntime
 uv pip install "onnxruntime-gpu[cuda,cudnn]"
 uv run --no-sync predict.py path/to/images --device cuda -o predictions.csv
 ```
+
+`--no-sync` keeps `uv` from putting the CPU build back. The first line of output says whether it runs
+on the GPU or the CPU.
 
 Install only one ONNX Runtime package. With both installed, the CPU one wins and CUDA silently
 goes missing.
