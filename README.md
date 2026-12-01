@@ -139,8 +139,8 @@ uv run --extra bench oh-deer bench --synthetic 64   # speed, memory and model si
 
 ## Rules we hold ourselves to
 
-- No person or hosted model ever looked at or labeled the competition's test images (competition
-  rule 4b).
+- No person or AI assistant looked at or labeled the competition's test images; only the tool itself
+  processed them (competition rule 4b).
 - Every dependency and set of weights is permissively licensed and allows commercial use. There is no
   AGPL, NC or share-alike code or weights.
 
