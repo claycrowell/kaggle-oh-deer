@@ -220,3 +220,26 @@ from the competition. There was no CSV, so every box came from the detector.
   On competition photos, where far fewer deer get the mirrored pass, it should be faster still.
 - **The high mirror rate is about the photos, not the Mac.** On a camera the model wasn't trained
   on, more calls are close, so more deer get the second pass.
+
+## Final dataset (v1.1), 2026-11-27 to 2026-12-01
+
+The competition's scoring set: 1,410 images, with a CSV giving every row a box, the month and the
+camera location, so the detector never loads. One `predict` run per machine, timed for the whole
+command, using the stock settings plus `--locations` and `--submission`:
+
+```bash
+time uv run predict.py Snapshot_WI-Oh_Deer_Photos_Test/Deer --csv Snapshot_WI-Oh_Deer_test-v1u.csv \
+    --locations Snapshot_WI-Oh_Deer_locs-v2.csv -o test_predictions.csv --submission submission.csv
+```
+
+| machine | device | total | per image |
+|---|---|---|---|
+| **MacBook Air 13-inch, Apple M5, 24 GB, macOS Tahoe 26.7.3** | **CPU** | **1,195 s (19 min 54 s)** | **0.85 s** |
+| Ryzen 9 3900X, 12 cores, Windows 11 | CPU | 3,716 s (61 min 54 s) | 2.6 s |
+| Ryzen 9 3900X + RTX 2080 Ti | GPU (`--device cuda`) | 271 s | 0.19 s |
+
+- **The three `submission.csv` files are byte-identical.** Between the Mac and the desktop CPU, the
+  largest probability difference was 0.00001.
+- `--mirror auto` gave 191 of the 1,410 deer (14%) a mirrored second pass.
+- The desktop CPU ran at 2.6 s per image here against 2.1 s in the v1.1 table above. That table timed
+  100 images on an otherwise idle machine; this was a single long run.
