@@ -1,6 +1,7 @@
 # Speed and efficiency benchmark
 
-Inference speed (15 points) and efficiency (10 points) are judged on the inference path.
+Speed (up to 10 points, self-reported as the total seconds to predict the final dataset) and
+efficiency (up to 10 points) are judged on the inference path.
 `oh-deer bench` measures that path the same way every time, so models can be compared by their
 JSON results rather than by impressions.
 
@@ -9,7 +10,7 @@ JSON results rather than by impressions.
 ```bash
 uv sync --extra bench
 # For ONNX Runtime on an NVIDIA GPU, swap the CPU wheel for the GPU one plus its CUDA runtime:
-pip uninstall -y onnxruntime && pip install "onnxruntime-gpu[cuda,cudnn]"
+uv pip uninstall onnxruntime && uv pip install "onnxruntime-gpu[cuda,cudnn]"
 
 oh-deer bench --synthetic 64                 # built-in dummy model, generated 1920x1080 JPEGs
 oh-deer bench --images path/to/train/images  # real frames (never test images)
@@ -31,7 +32,7 @@ to the path given with `-o`.
 | `--passes` | 3 | Passes over the image set |
 | `--warmup` | 3 | Untimed calls per input shape before timing |
 | `--threads` | library default | CPU threads for torch / ONNX Runtime |
-| `--ensemble K` | 1 | Load K copies of the model and average their outputs, so speed, RAM and size match a ensemble of K models |
+| `--ensemble K` | 1 | Load K copies of the model and average their outputs, so speed, RAM and size match an ensemble of K models |
 
 If you pass only one of `--torch-model` and `--onnx-model`, the other backend is skipped. It
 does not fall back to the dummy, because that would put a dummy row next to the real model.
