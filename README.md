@@ -33,7 +33,7 @@ uv run predict.py path/to/images -o predictions.csv
 On Windows, use `tar -xf kaggle-oh-deer-models.zip` instead of `unzip`. Unzip from the repo folder:
 double-clicking the zip in a file browser usually extracts it into your Downloads folder instead.
 
-That's all: the detector finds each deer and the classifier labels it.
+That's all: the detector finds the deer in each image and the classifier labels it.
 
 ### Reproduce our competition submission
 
